@@ -1,0 +1,31 @@
+A2Checklist
+
+INSTALAR
+Abra A2Checklist-Setup.exe e siga as etapas. A instalação é feita para seu
+usuário. Você pode escolher criar um atalho na área de trabalho e iniciar
+o aplicativo ao concluir.
+
+ABRIR DEPOIS
+Use A2Checklist no menu Iniciar ou o atalho da área de trabalho, se escolhido.
+Não é necessário executar o instalador novamente a cada uso.
+
+DEPENDÊNCIAS
+Python, Qt/PySide6, SQLite, recursos gráficos, traduções e dados de fuso
+horário ficam incluídos na instalação. Não é necessário instalar Python,
+.NET ou ferramentas de desenvolvimento separadamente. O aplicativo é offline.
+
+ATUALIZAR
+Execute o novo A2Checklist-Setup.exe. Se o aplicativo estiver aberto, siga
+a solicitação para fechá-lo. Personagens, progresso e idioma são preservados.
+
+DADOS E BACKUP
+Os dados continuam em:
+%LOCALAPPDATA%\Glox\Aion2Checklist\settings.sqlite3
+Para fazer backup, feche o aplicativo e copie esse arquivo para um local
+seguro. Para transferir o progresso a outro PC, restaure a cópia na mesma
+pasta do novo usuário, com o aplicativo fechado.
+
+DESINSTALAR
+Use Configurações > Aplicativos do Windows e procure A2Checklist.
+A desinstalação remove o aplicativo e os atalhos, preservando os dados
+pessoais na pasta acima.

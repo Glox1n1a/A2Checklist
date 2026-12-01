@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aion-checklist"
+dynamic = ["version"]
+description = "A2Checklist - checklist desktop local para Aion 2"
+requires-python = ">=3.11"
+dependencies = ["PySide6==6.12.0", "tzdata==2026.6"]
+
+[project.gui-scripts]
+a2checklist = "aion_checklist.app:main"
+
+[tool.setuptools.dynamic]
+version = {attr = "aion_checklist.__version__"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+aion_checklist = ["translations/*.json", "assets/*.svg", "assets/*.png", "assets/*.ico"]
