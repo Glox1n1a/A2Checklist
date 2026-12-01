@@ -74,7 +74,7 @@ def make_notices():
     target = ROOT / 'build/third-party'
     target.mkdir(parents=True, exist_ok=True)
     lines = ['A2Checklist - bundled third-party components', '']
-    for name in ('PySide6', 'shiboken6', 'tzdata', 'PyInstaller'):
+    for name in ('PySide6', 'shiboken6', 'tzdata', 'PyInstaller', 'cryptography', 'cffi', 'pycparser'):
         distribution = metadata.distribution(name)
         lines.append(f'{name} {distribution.version}')
         for file in distribution.files or ():
@@ -116,11 +116,27 @@ def main():
     icon_app = make_icon(ROOT / "src/aion_checklist/assets/app.ico")
     make_version(build / "windows-version.txt", __version__)
     make_notices()
+    helper_output = ROOT / 'dist/helper'
+    PyInstaller.__main__.run([
+        str(ROOT / 'tools/run_update_helper.py'), '--noconfirm', '--clean',
+        '--onefile', '--windowed', '--name', 'A2Checklist-Updater',
+        '--paths', str(ROOT / 'src'), '--exclude-module', 'PySide6',
+        '--add-data', str(ROOT / 'src/aion_checklist/updates/publisher.pub') + ';aion_checklist/updates',
+        '--icon', str(ROOT / 'src/aion_checklist/assets/app.ico'),
+        '--version-file', str(build / 'windows-version.txt'),
+        '--distpath', str(helper_output), '--workpath', str(build / 'helper-work'),
+        '--specpath', str(build / 'helper-spec'),
+    ])
     PyInstaller.__main__.run([
         str(ROOT / "Aion2Checklist.spec"), "--noconfirm", "--clean",
         "--distpath", str(output), "--workpath", str(build / "pyinstaller"),
     ])
     executable = output / "A2Checklist/A2Checklist.exe"
+    shutil.copy2(helper_output / 'A2Checklist-Updater.exe', executable.parent / 'A2Checklist-Updater.exe')
+    layout = {'application': 'Glox.A2Checklist', 'version': __version__,
+              'files': {path.relative_to(executable.parent).as_posix(): sha256(path.read_bytes()).hexdigest()
+                        for path in sorted(executable.parent.rglob('*')) if path.is_file() and path.name != 'installation-files.json'}}
+    (executable.parent / 'installation-files.json').write_text(json.dumps(layout, sort_keys=True, indent=2), encoding='utf-8')
     digest = sha256(executable.read_bytes()).hexdigest()
     packages = {name: metadata.version(name) for name in (
         "PyInstaller", "pyinstaller-hooks-contrib", "PySide6", "shiboken6", "tzdata",

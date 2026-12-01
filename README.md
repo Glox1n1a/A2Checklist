@@ -102,7 +102,16 @@ O perfil continua em **`%LOCALAPPDATA%/Glox/Aion2Checklist/settings.sqlite3`**.
 O nome interno `Aion2Checklist` e a organização `Glox` são preservados para
 não mover o banco; o nome de exibição é A2Checklist.
 
-Execute o novo instalador para atualizar. O AppId de `packaging/A2Checklist.iss`
+Instale manualmente uma vez a primeira edição com atualizador. Depois, o app
+instalado consulta o GitHub Releases em segundo plano a cada abertura. O botão
+**Atualizar** aparece somente para versão estável maior, compatível e assinada.
+Ao clicar, ele baixa, verifica, confirma o salvamento, fecha, instala e reabre.
+Sem internet ou sem Releases, a checklist continua funcionando normalmente.
+**Sobre esta versão > Verificar atualizações** permite repetir a consulta.
+O usuário final não precisa de Git ou Python. Nenhum dado da checklist é enviado.
+Consulte [docs/ATUALIZACOES.md](docs/ATUALIZACOES.md).
+
+Também é possível executar um novo instalador manualmente. O AppId de `packaging/A2Checklist.iss`
 identifica a instalação anterior e deve permanecer estável em futuras versões.
 O instalador solicita o fechamento do aplicativo antes de substituir arquivos.
 O banco não faz parte do pacote e não é substituído por dados demonstrativos.
@@ -159,10 +168,12 @@ o ícone e o nome finais. Nenhum atalho depende de CMD/BAT.
 .\.venv\Scripts\python.exe -X utf8 -W error::ResourceWarning -m unittest discover -s tests -v
 ```
 
-A suíte contém 107 testes de interface, persistência, validação, traduções,
+A suíte contém 126 testes de interface, persistência, validação, traduções,
 migrações, regras temporais e distribuição, incluindo a identidade estável do
 perfil, o nome final e o ICO. Os testes usam dados isolados. Os testes temporais
 simulam o relógio e a retomada; não suspendem o PC nem mudam seu fuso ou relógio.
+Os testes do atualizador usam rede simulada, chaves efêmeras e perfis isolados;
+o ensaio do instalador usa AppId QA separado e pasta no workspace.
 
 Os ensaios de instalação, atualização e desinstalação são registrados em
 `artifacts/installer-release`; não são incluídos nos arquivos de download.
@@ -182,6 +193,31 @@ Falhas inesperadas de abertura são registradas, quando possível, em
 `%LOCALAPPDATA%/Glox/Aion2Checklist/startup.log`.
 
 ## Versão e manutenção
+
+Para preparar uma distribuição local sem publicar, execute
+`Preparar Atualizacao.cmd`, ou, com o ambiente e o Inno preparados:
+
+```powershell
+.\.venv\Scripts\python.exe -X utf8 tools\prepare_update.py
+```
+
+O comando testa, gera app/auxiliar/instalador, assina o manifesto e executa um
+ensaio Windows de atualização, reinício e recuperação. Resultados ficam em
+`artifacts/updater`. Arquivos para uma Release autorizada ficam em `dist/release`:
+`A2Checklist-Setup.exe`, `A2Checklist-update.json` e `SHA256SUMS.txt`.
+**Nada é publicado.** O workflow de push/PR executa somente testes, sem upload de
+binários ou chave privada.
+
+Guarde uma cópia segura de `.update-signing/publisher-private.pem` fora do projeto.
+Ela é ignorada pelo Git e nunca integra o pacote; somente `updates/publisher.pub`
+é público e empacotado. Não gere outra chave nas versões seguintes. Uma cópia
+nova do repositório precisa receber a chave original por um meio privado para
+produzir atualizações oficiais. Sem a chave, a preparação deve parar.
+
+A publicação depende de autorização explícita. Na entrega aprovada, defina a
+próxima versão em `__version__`, gere novamente e publique uma Release estável
+com tag `v<versão>` e os três arquivos acima. Não substitua assets de versão já
+publicada; os ZIPs automáticos de código-fonte não são pacotes de atualização.
 
 A fonte única da versão é `src/aion_checklist/__init__.py` (`__version__`).
 O metadado do pacote é lido dessa variável pelo setuptools. O aplicativo usa a

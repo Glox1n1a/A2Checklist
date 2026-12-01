@@ -45,3 +45,4 @@ checklist.lock
 *.msix
 *.zip
 *.7z
+.update-signing/

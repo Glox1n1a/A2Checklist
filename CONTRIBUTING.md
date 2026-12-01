@@ -52,6 +52,13 @@ Publicar código não autoriza criar GitHub Releases, publicar instaladores ou
 fazer merge automático de PRs. Os scripts de geração estão disponíveis no
 repositório, mas seus arquivos gerados permanecem locais.
 
+O atualizador está documentado em [docs/ATUALIZACOES.md](docs/ATUALIZACOES.md).
+Testes usam chaves efêmeras e não precisam da chave privada oficial. Não
+substitua `updates/publisher.pub` para preparar contribuições. Nunca inclua
+chaves privadas, snapshots ou diários locais em PRs. `Preparar Atualizacao.cmd`
+gera e testa arquivos locais; publicar cada Release e instalador continua
+exigindo autorização explícita. Push e workflow de testes não publicam.
+
 ## Licença
 
 Nenhuma licença foi definida para este projeto. A visibilidade pública e a

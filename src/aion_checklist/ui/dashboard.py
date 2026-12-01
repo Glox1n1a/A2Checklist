@@ -130,6 +130,7 @@ class Dashboard(QWidget):
         self.time_display = time_display or TimeDisplay(tr)
         self.expanded = {group: group in ("account", "abyss") for group in PANEL_GROUPS}
         self.cells = {}
+        self._save_failed = False
         self.summaries = {}
         self.arrows = {}
         self.activity_labels = {}
@@ -355,11 +356,13 @@ class Dashboard(QWidget):
         try:
             changes = self.session.set_value(character_id, field_id, value)
         except ValidationError as error:
+            self._save_failed = True
             self.sync_fields([character_id], [field_id])
             self.sync_temporal_changes()
             self.invalid_input.emit(self.tr(error.key, **error.values))
             return
         except sqlite3.Error:
+            self._save_failed = True
             self.sync_fields([character_id], [field_id])
             self.sync_temporal_changes()
             self.invalid_input.emit(self.tr("save_error"))
@@ -442,11 +445,15 @@ class Dashboard(QWidget):
                 cell.note.setText(text)
                 cell.setToolTip(tooltip if credit is None else self.tr("credit_at", event=display.event(credit)) + "\n\n" + tooltip)
 
-    def commit_pending(self):
+    def commit_pending(self, *, confirm=False):
         # Includes edits still focused when the window closes or columns rebuild.
+        if confirm:
+            self._save_failed = False
+        valid = True
         for cell in list(self.cells.values()):
             if hasattr(cell, "editor"):
-                cell.editor.commit()
+                valid = cell.editor.commit() and valid
+        return valid and not self._save_failed
 
     def toggle_group(self, group_id):
         self.expanded[group_id] = not self.expanded[group_id]

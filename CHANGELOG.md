@@ -6,7 +6,22 @@ aplicativo não acompanha automaticamente pushes nem a versão do esquema SQLite
 
 ## Não lançado
 
-Sem alterações registradas após a versão 1.1.0.
+### Atualizador — 2026-12-01
+
+- Consulta assíncrona ao GitHub Releases ao abrir o app instalado, com botão
+  Atualizar somente para versão estável maior, compatível e assinada.
+- Download HTTPS com limite, verificação Ed25519/SHA-256 e tratamento de falhas
+  de rede, pacote inválido e erros de gravação, sem bloquear o uso offline.
+- Auxiliar autossuficiente para aguardar o encerramento, salvar snapshot SQLite
+  e arquivos instalados, executar o Inno e reabrir com confirmação de saúde.
+- Recuperação inicial de arquivos/banco e diário de operações interrompidas;
+  primeiras edições bloqueadas até o supervisor confirmar a atualização.
+- Verificação manual em Sobre esta versão e textos PT-BR/EN; a atualização não
+  fecha o app se uma edição não puder ser validada ou salva.
+- Automação local de geração, assinatura e ensaio Windows com AppId/perfil QA;
+  workflow de testes sem publicação ou upload de binários.
+- Chave pública empacotada e privada local ignorada pelo Git. Versão e esquema
+  mantidos. Nenhuma Release ou instalador foi publicado.
 
 ## 1.1.0 — 2026-12-01
 

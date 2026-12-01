@@ -1,5 +1,6 @@
 from pathlib import Path
 import sqlite3
+import sys
 
 from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QIcon, QPixmap
@@ -25,6 +26,8 @@ class MainWindow(QMainWindow):
         self.tr = tr
         self.demo = session.is_demo
         self._closed = False
+        self.updater = None
+        self._update_closing = False
         self.time_display = TimeDisplay(tr, local_time)
         self.resize(1250, 920)
         self.setMinimumSize(940, 650)
@@ -81,9 +84,15 @@ class MainWindow(QMainWindow):
         footer = QHBoxLayout()
         self.status_label = label(self.tr("footer_demo" if self.demo else "footer_saved"), "status")
         footer.addWidget(self.status_label, 1)
+        self.update_button = button(self.tr("update_action"), "primary")
+        self.update_button.setObjectName("update_button")
+        self.update_button.clicked.connect(self.request_update)
+        self.update_button.hide()
+        footer.addWidget(self.update_button)
         footer.addWidget(label(self.tr("footer_local"), "eyebrow"))
         layout.addLayout(footer)
         self.setCentralWidget(root)
+        self.refresh_update_button()
         if old:
             old.deleteLater()
         if scroll:
@@ -172,7 +181,56 @@ class MainWindow(QMainWindow):
         dialog.setWindowTitle(self.tr("demo_title" if self.demo else "stage_title", version=__version__))
         dialog.setText(self.tr("demo_details" if self.demo else "stage_details"))
         dialog.addButton(self.tr("close"), QMessageBox.ButtonRole.AcceptRole)
+        check = dialog.addButton(self.tr("update_check"), QMessageBox.ButtonRole.ActionRole) if self.updater else None
         dialog.exec()
+        if check is not None and dialog.clickedButton() == check:
+            self.updater.check(force=True)
+
+    def attach_updater(self, updater):
+        self.updater = updater
+        updater.changed.connect(self.refresh_update_button)
+        updater.failed.connect(self.update_error)
+        updater.notice.connect(lambda key: self.show_status(self.tr(key)))
+        updater.downloaded.connect(self.prepare_update)
+        updater.close_requested.connect(self.close_for_update)
+        self.refresh_update_button()
+
+    def refresh_update_button(self):
+        if not self.updater:
+            return
+        state = self.updater.state
+        self.update_button.setVisible(state in ('available', 'downloading', 'ready', 'preparing'))
+        self.update_button.setEnabled(state == 'available')
+        key = 'update_download_progress' if state == 'downloading' else 'update_preparing' if state in ('ready', 'preparing') else 'update_action'
+        self.update_button.setText(self.tr(key, percent=self.updater.progress))
+        if self.updater.manifest:
+            self.update_button.setToolTip(self.tr('update_available', version=self.updater.manifest['version']))
+
+    def request_update(self):
+        if not getattr(sys, 'frozen', False) or not (Path(sys.executable).parent / 'unins000.exe').is_file():
+            self.show_error(self.tr('update_requires_install'))
+            return
+        self.updater.download()
+
+    def prepare_update(self):
+        self.time_timer.stop()
+        self.centralWidget().setEnabled(False)
+        if not self.dashboard.commit_pending(confirm=True):
+            self.updater.state = 'available'
+            self.update_error('update_save_error')
+            return
+        self.updater.launch(Path(sys.executable).parent, self.tr.language)
+
+    def update_error(self, key):
+        self.centralWidget().setEnabled(True)
+        if not self.demo and not self._closed:
+            self.time_timer.start()
+        self.refresh_update_button()
+        self.show_error(self.tr(key))
+
+    def close_for_update(self):
+        self._update_closing = True
+        self.close()
 
     def add_character(self):
         self.dashboard.commit_pending()
@@ -270,7 +328,10 @@ class MainWindow(QMainWindow):
         self.show_error(message)
 
     def closeEvent(self, event):
-        self.dashboard.commit_pending()
+        if not self._update_closing:
+            self.dashboard.commit_pending()
+        if self.updater:
+            self.updater.shutdown()
         self._closed = True
         self.time_timer.stop()
         if self.system_events is not None:

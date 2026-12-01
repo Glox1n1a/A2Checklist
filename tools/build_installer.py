@@ -37,6 +37,9 @@ def main():
         build_exe.main()
     elif not (ROOT / 'dist/application/A2Checklist/A2Checklist.exe').is_file():
         raise SystemExit('Build the private runtime first.')
+    from aion_checklist.updates.protocol import read_layout
+    if read_layout(ROOT / 'dist/application/A2Checklist')['version'] != __version__:
+        raise SystemExit('O runtime não corresponde à versão atual. Gere-o novamente.')
     release = ROOT / 'dist/release'
     release.mkdir(parents=True, exist_ok=True)
     result = subprocess.run([str(compiler), '--quiet-progress', '--define=AppVersion=' + __version__,

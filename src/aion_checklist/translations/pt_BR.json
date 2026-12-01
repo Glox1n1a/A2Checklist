@@ -154,5 +154,17 @@
   "milestone_9x": "9x",
   "dialog_brand": "AION 2 / CHECKLIST",
   "language_pt_BR": "PT-BR — Português",
-  "language_en": "EN — English"
+  "language_en": "EN — English",
+  "update_action": "Atualizar",
+  "update_check": "Verificar atualizações",
+  "update_available": "A2Checklist {version} disponível. Clique para baixar e atualizar.",
+  "update_download_progress": "Baixando atualização… {percent}%",
+  "update_preparing": "Preparando atualização…",
+  "update_network_error": "Não foi possível consultar ou baixar a atualização. Seus dados foram mantidos; tente novamente mais tarde.",
+  "update_invalid": "A atualização não passou na verificação de segurança ou compatibilidade. Nenhum arquivo instalado foi alterado.",
+  "update_disk_error": "Não foi possível salvar o download. Verifique o espaço e a permissão da pasta de dados.",
+  "update_helper_error": "A atualização não pôde continuar. Aguarde uma instalação em andamento ou tente novamente. Se houve interrupção, use o auxiliar na pasta updates do perfil para recuperação.",
+  "update_requires_install": "A instalação automática está disponível no aplicativo instalado. Esta execução pelos fontes ou pasta de build permite somente consultar atualizações.",
+  "update_save_error": "A atualização foi interrompida porque uma edição não pôde ser salva. Confira os campos e tente novamente.",
+  "update_none": "Nenhuma atualização disponível."
 }

@@ -60,3 +60,14 @@ publicar instaladores ou fazer merge automático de PRs.
 Se testes relevantes falharem, não apresente a atualização como pronta. Se
 faltarem autenticação, permissão ou conexão, preserve o trabalho local e
 informe claramente se commit e push foram concluídos ou ficaram pendentes.
+
+## Atualizador e assinatura
+
+- Leia `docs/ATUALIZACOES.md` antes de alterar a distribuição ou o atualizador.
+- Nunca substitua automaticamente a chave pública. A chave privada em
+  `.update-signing/` não é versionada, empacotada nem enviada a serviços.
+- Testes usam chaves efêmeras e perfis isolados. O ensaio do instalador usa AppId
+  QA separado, pasta dentro de `artifacts` e nenhum dado pessoal.
+- `tools/prepare_update.py` prepara arquivos locais. Publicar cada Release e
+  instalador depende de autorização explícita; não acrescente publicação ou
+  upload de binários aos workflows de push/PR.

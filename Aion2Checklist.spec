@@ -9,10 +9,10 @@ a = Analysis(
     [str(root / "run.py")],
     pathex=[str(root / "src")],
     binaries=[],
-    datas=collect_data_files("aion_checklist", includes=["assets/*.svg", "assets/*.png", "assets/*.ico", "translations/*.json"])
+    datas=collect_data_files("aion_checklist", includes=["assets/*.svg", "assets/*.png", "assets/*.ico", "translations/*.json", "updates/*.pub"])
           + collect_data_files("tzdata")
           + [(str(build / "third-party"), "licenses")],
-    hiddenimports=["PySide6.QtSvg"],
+    hiddenimports=["PySide6.QtSvg", "PySide6.QtNetwork"],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],

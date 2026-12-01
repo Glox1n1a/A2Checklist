@@ -10,13 +10,21 @@
 
 [Setup]
 ; Keep AppId unchanged in every future version: it identifies this installation.
+#ifdef TestInstall
+AppId={{BFC68180-85BA-4C19-9F37-058B76B913A5}
+#else
 AppId={{EAD1ABF9-02C7-4127-87E1-FDDCD47316DD}
+#endif
 AppName=A2Checklist
 AppVersion={#AppVersion}
 AppVerName=A2Checklist {#AppVersion}
 AppPublisher=Glox
 DefaultDirName={localappdata}\Programs\A2Checklist
+#ifdef TestInstall
+DefaultGroupName=A2Checklist QA
+#else
 DefaultGroupName=A2Checklist
+#endif
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -67,12 +75,14 @@ english.NeedClose=Close A2Checklist before continuing with the installation. The
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+#ifndef TestInstall
   { Include the previously distributed standalone application. Never force close. }
   if (FindWindowByWindowName('A2Checklist') <> 0) or
      (FindWindowByWindowName('A2Checklist — Demonstração') <> 0) or
      (FindWindowByWindowName('A2Checklist — Demo') <> 0) or
      (FindWindowByWindowName('Aion 2 Checklist — MVP 4') <> 0) then
     Result := CustomMessage('NeedClose');
+#endif
 end;
 
 // No AppData files, registry preferences or personal profiles are removed.
