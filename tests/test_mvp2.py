@@ -77,7 +77,7 @@ class RealDataTests(DatabaseCase):
         character = self.session.add("Sorcerer", "Álvaro 月")
         values = {
             "energy": 0, "nightmare": 14, "breeze_char": True, "crafted_char": True,
-            "ascencion": True, "reshanta": 1234, "reshanta.done": True,
+            "ascencion.done": True, "reshanta": 1234, "reshanta.done": True,
             "siege": 2, "siege.done": True, "transcendence_9": True,
             "breeze_server": True, "crafted_server": True,
         }
@@ -93,7 +93,7 @@ class RealDataTests(DatabaseCase):
         self.assertEqual(self.session.get_value(character.id, "reshanta"), 1234)
         self.assertEqual(self.session.get_value(character.id, "siege"), 2)
 
-    def test_only_two_per_server_states_are_shared_and_persisted_once(self):
+    def test_per_server_states_and_daily_dungeon_are_shared_and_persisted_once(self):
         one = self.session.add("Ranger", "Same")
         two = self.session.add("Ranger", "Same")
         self.session.set_value(one.id, "breeze_server", True)
@@ -102,7 +102,7 @@ class RealDataTests(DatabaseCase):
         self.session.set_value(two.id, "crafted_server", True)
         self.session.set_value(one.id, "breeze_char", True)
         self.session.set_value(one.id, "crafted_char", True)
-        self.session.set_value(one.id, "ascencion", True)
+        self.session.set_value(one.id, "ascencion.done", True)
         self.reopen()
         for key in ("breeze_char", "crafted_char", "ascencion"):
             self.assertTrue(self.session.get_value(one.id, key))
@@ -110,7 +110,7 @@ class RealDataTests(DatabaseCase):
         self.assertTrue(self.session.get_value(one.id, "crafted_server"))
         self.session.set_value(two.id, "breeze_server", False)
         self.assertFalse(self.session.get_value(one.id, "breeze_server"))
-        self.assertEqual(self.store.connection.execute("SELECT count(*) FROM shared_values").fetchone()[0], 2)
+        self.assertEqual(self.store.connection.execute("SELECT count(*) FROM shared_values").fetchone()[0], 5)
         self.assertEqual(self.store.connection.execute(
             "SELECT count(*) FROM character_values WHERE field_id IN ('breeze_server','crafted_server')"
         ).fetchone()[0], 0)
@@ -155,11 +155,11 @@ class RealDataTests(DatabaseCase):
             "nightmare": (-1, 15, False, 2.0),
             "siege": (-1, 4, True),
             "reshanta": (-1, 10801, "03:00:00", 60.0),
-            "ascencion": (1, "yes", None),
+            "ascencion": (-1, 4, True, "yes", None),
             "reshanta.done": (0, 1, "false"),
             "breeze_server": (2, None),
             "account": (100,),
-            "ascencion.done": (True,),
+            "ascencion.done": (0, 1, None),
         }
         before = list(self.store.connection.execute("SELECT * FROM character_values"))
         for field, invalid_values in cases.items():
@@ -274,19 +274,19 @@ os._exit(0)
             connection.commit()
         with SettingsStore(legacy_path) as upgraded:
             self.assertEqual(upgraded.get("language"), "en")
-            self.assertEqual(upgraded.connection.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(upgraded.connection.execute("PRAGMA user_version").fetchone()[0], 5)
             self.assertEqual(ChecklistSession(ChecklistRepository(upgraded)).characters, [])
 
     def test_failed_migration_rolls_back_schema_and_preserves_progress(self):
         character = self.session.add("Templar", "Kept")
         self.session.set_value(character.id, "energy", 456)
         self.store.close()
-        with patch("aion_checklist.persistence.migrations.MIGRATIONS", MIGRATIONS + ((5, ("CREATE TABLE partial_upgrade (id INTEGER)", "THIS IS NOT SQL")),)):
+        with patch("aion_checklist.persistence.migrations.MIGRATIONS", MIGRATIONS + ((6, ("CREATE TABLE partial_upgrade (id INTEGER)", "THIS IS NOT SQL")),)):
             with self.assertRaises(sqlite3.OperationalError):
                 SettingsStore(self.path)
         self.reopen()
         self.assertEqual(self.session.get_value(character.id, "energy"), 456)
-        self.assertEqual(self.store.connection.execute("PRAGMA user_version").fetchone()[0], 4)
+        self.assertEqual(self.store.connection.execute("PRAGMA user_version").fetchone()[0], 5)
         self.assertIsNone(self.store.connection.execute("SELECT name FROM sqlite_master WHERE name='partial_upgrade'").fetchone())
 
     def test_second_instance_is_blocked_using_saved_language(self):
@@ -336,15 +336,17 @@ class RealUiTests(DatabaseCase):
         board.cells[(self.one.id, "breeze_char")].checkbox.click()
         self.assertFalse(board.cells[(self.two.id, "breeze_char")].checkbox.isChecked())
 
-    def test_ui_milestones_update_and_collapse_without_changing_other_character(self):
+    def test_ui_milestones_keep_group_open_without_changing_other_character(self):
         board = self.window.dashboard
         board.expanded["transcendence"] = True
         board.apply_expansion()
         board.cells[(self.two.id, CHAIN[0])].checkbox.click()
         board.cells[(self.one.id, CHAIN[-1])].checkbox.click()
-        self.assertFalse(board.expanded["transcendence"])
+        self.assertTrue(board.expanded["transcendence"])
         self.assertTrue(all(board.cells[(self.one.id, key)].checkbox.isChecked() for key in CHAIN))
         self.assertEqual([board.cells[(self.two.id, key)].checkbox.isChecked() for key in CHAIN], [True, False, False])
+        board.toggle_group("transcendence")
+        self.assertFalse(board.expanded["transcendence"])
         board.toggle_group("transcendence")
         self.assertTrue(board.expanded["transcendence"])
         board.cells[(self.one.id, CHAIN[0])].checkbox.click()

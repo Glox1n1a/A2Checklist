@@ -109,7 +109,7 @@ class CanonicalTranslationTests(unittest.TestCase):
                 self.assertTrue(tr.activity_name(activity))
             for marker in (3, 6, 9):
                 self.assertEqual(tr.activity_name(BY_ID[f'transcendence_{marker}']), f'{marker}x')
-        self.assertEqual([a.id for a in ACTIVITIES][9], 'ascencion')
+        self.assertEqual([a.id for a in ACTIVITIES][10], 'ascencion')
 
     def test_custom_names_are_never_translated_and_blank_name_uses_class(self):
         for language, fallback in (('en', 'Sorcerer'), ('pt_BR', 'Mago')):
@@ -139,6 +139,10 @@ class CanonicalTranslationTests(unittest.TestCase):
 
 class ClassMigrationTests(unittest.TestCase):
     def setUp(self):
+        # Keep these historical v3 -> v4 contracts focused on the class change.
+        migration_patch = patch('aion_checklist.persistence.migrations.MIGRATIONS', MIGRATIONS[:4])
+        migration_patch.start()
+        self.addCleanup(migration_patch.stop)
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.path = Path(self.directory.name) / 'legacy.sqlite3'
@@ -306,7 +310,7 @@ class TranslationUiTests(unittest.TestCase):
             window.build_ui()
             board = window.dashboard
             for activity in PANEL_ROWS:
-                if activity.id in ('nightmare', 'ascencion'):
+                if activity.id in ('nightmare', 'ascencion', 'ludra'):
                     continue  # Their title is in the existing wrapper header.
                 texts = [label.text() for label in board.activity_labels[activity.id].findChildren(QLabel)]
                 self.assertIn(self.tr.activity_name(activity), texts)

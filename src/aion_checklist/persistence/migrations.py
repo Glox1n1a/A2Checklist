@@ -62,6 +62,49 @@ MIGRATIONS = (
         "DROP TABLE characters",
         "ALTER TABLE characters_next RENAME TO characters",
     )),
+    (5, (
+        # Ascension's existing ID becomes the counter; retain its original edit
+        # anchor for both fields so offline resets still respect the right cycle.
+        """CREATE TEMP TABLE ascencion_legacy AS
+            SELECT character_id, value, updated_at
+            FROM character_values WHERE field_id = 'ascencion'
+            AND NOT EXISTS (SELECT 1 FROM character_values AS done
+                WHERE done.character_id = character_values.character_id AND done.field_id = 'ascencion.done')""",
+        """INSERT INTO character_values (character_id, field_id, value, updated_at)
+            SELECT character_id, 'ascencion.done', value, updated_at FROM ascencion_legacy""",
+        """UPDATE character_values SET value = CASE WHEN value = 1 THEN 3 ELSE 0 END
+            WHERE field_id = 'ascencion' AND character_id IN (SELECT character_id FROM ascencion_legacy)""",
+        "DROP TABLE ascencion_legacy",
+        """INSERT INTO character_values (character_id, field_id, value, updated_at)
+            SELECT id, 'ascencion', 0, created_at FROM characters
+            WHERE NOT EXISTS (SELECT 1 FROM character_values WHERE character_id = characters.id AND field_id = 'ascencion')""",
+        """INSERT INTO character_values (character_id, field_id, value, updated_at)
+            SELECT id, 'ascencion.done', 0, created_at FROM characters
+            WHERE NOT EXISTS (SELECT 1 FROM character_values WHERE character_id = characters.id AND field_id = 'ascencion.done')""",
+        """INSERT INTO character_values (character_id, field_id, value, updated_at)
+            SELECT id, 'stacked_energy', 0, created_at FROM characters
+            WHERE NOT EXISTS (SELECT 1 FROM character_values WHERE character_id = characters.id AND field_id = 'stacked_energy')""",
+        """INSERT INTO character_values (character_id, field_id, value, updated_at)
+            SELECT id, 'ludra', 0, created_at FROM characters
+            WHERE NOT EXISTS (SELECT 1 FROM character_values WHERE character_id = characters.id AND field_id = 'ludra')""",
+        # The old shared table accepted booleans only. Keep those constraints
+        # for existing/unknown fields and add bounds for the two new balances.
+        """CREATE TABLE shared_values_next (
+            field_id TEXT PRIMARY KEY,
+            value INTEGER NOT NULL CHECK(typeof(value) = 'integer' AND (
+                (field_id = 'daily_dungeon_tickets' AND value BETWEEN 0 AND 14) OR
+                (field_id = 'daily_dungeon_bonus' AND value BETWEEN 0 AND 30) OR
+                (field_id NOT IN ('daily_dungeon_tickets', 'daily_dungeon_bonus') AND value IN (0, 1)))),
+            updated_at TEXT NOT NULL
+        )""",
+        "INSERT INTO shared_values_next SELECT * FROM shared_values",
+        "DROP TABLE shared_values",
+        "ALTER TABLE shared_values_next RENAME TO shared_values",
+        """INSERT OR IGNORE INTO shared_values (field_id, value, updated_at) VALUES
+            ('daily_dungeon_tickets', 14, COALESCE((SELECT processed_through FROM reset_state WHERE rule_id = 'weekly'), strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now'))),
+            ('daily_dungeon_bonus', 0, COALESCE((SELECT processed_through FROM reset_state WHERE rule_id = 'weekly'), strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now'))),
+            ('daily_dungeon_completed', 0, COALESCE((SELECT processed_through FROM reset_state WHERE rule_id = 'weekly'), strftime('%Y-%m-%dT%H:%M:%f000+00:00', 'now')))""",
+    )),
 )
 
 

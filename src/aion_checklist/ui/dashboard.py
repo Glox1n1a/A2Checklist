@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QStackedLayout, QTableWidget, QToolButton, QVBoxLayout, QWidget,
 )
 
-from aion_checklist.domain.activities import ACTIVITIES, BY_ID, MILESTONE_CHAINS, TEMPORAL_RULES, FieldKind, Scope
+from aion_checklist.domain.activities import ACTIVITIES, BY_ID, TEMPORAL_RULES, FieldKind, Scope
 from aion_checklist.domain.schedules import RuleMode
 from aion_checklist.domain.models import CLASS_COLORS
 from aion_checklist.domain.validation import ValidationError
@@ -24,7 +24,7 @@ from aion_checklist.ui.time_display import TimeDisplay
 
 # Presentation-only wrappers: the original field IDs, definitions and rules
 # continue to be used by the session and database.
-COLLAPSIBLE_FIELDS = {"nightmare": "nightmare_group", "ascencion": "ascencion_group"}
+COLLAPSIBLE_FIELDS = {"nightmare": "nightmare_group", "ascencion": "ascencion_group", "ludra": "ludra_group"}
 
 
 def panel_rows():
@@ -212,7 +212,7 @@ class Dashboard(QWidget):
             self.table.setColumnWidth(col, CHARACTER_WIDTH)
             self.table.setHorizontalHeaderItem(col, self.header_item(character))
         for row, activity in enumerate(PANEL_ROWS):
-            height = ROW_ENERGY if activity.id == "energy" else ROW_TICKETS if activity.id == "nightmare" else ROW_COMPOUND if activity.kind in (FieldKind.DURATION_CHECK, FieldKind.INTEGER_CHECK) else ROW_GROUP if activity.kind == FieldKind.GROUP else ROW_FIELD
+            height = ROW_ENERGY if activity.id == "energy" else ROW_TICKETS if activity.id in ("nightmare", "stacked_energy", "daily_dungeon_tickets", "daily_dungeon_bonus") else ROW_COMPOUND if activity.kind in (FieldKind.DURATION_CHECK, FieldKind.INTEGER_CHECK) else ROW_GROUP if activity.kind == FieldKind.GROUP else ROW_FIELD
             self.labels_table.setRowHeight(row, height)
             self.table.setRowHeight(row, height)
             self.labels_table.setCellWidget(row, 0, self.activity_label(activity))
@@ -314,6 +314,8 @@ class Dashboard(QWidget):
                 cell = CheckField(bool(value), self.tr)
             elif activity.kind == FieldKind.INTEGER:
                 cell = CounterField(activity, value, self.tr, demo=self.session.is_demo)
+                if activity.parent == "daily_dungeon":
+                    cell.set_completed(self.session.get_value(character.id, "daily_dungeon_completed"))
             else:
                 done = self.session.get_value(character.id, activity.id + ".done")
                 cell = CompletionField(activity, value, bool(done), self.tr)
@@ -339,6 +341,11 @@ class Dashboard(QWidget):
         if group_id == COLLAPSIBLE_FIELDS["nightmare"]:
             value = self.session.get_value(character_id, "nightmare")
             return f"{value} / {BY_ID['nightmare'].maximum}" if value is not None else self.tr("initial_required")
+        if group_id == COLLAPSIBLE_FIELDS["ascencion"]:
+            return f"{self.session.get_value(character_id, 'ascencion')} / 3"
+        if group_id == "daily_dungeon":
+            return (self.tr("done") if self.session.get_value(character_id, "daily_dungeon_completed")
+                    else f"{self.session.get_value(character_id, 'daily_dungeon_tickets')} / 14")
         children = [a for a in PANEL_ROWS if a.parent == group_id]
         count = sum(bool(self.session.get_value(character_id, a.id + ".done" if a.kind in (FieldKind.DURATION_CHECK, FieldKind.INTEGER_CHECK) else a.id)) for a in children)
         return f"{count} / {len(children)}"
@@ -358,17 +365,13 @@ class Dashboard(QWidget):
             self.invalid_input.emit(self.tr("save_error"))
             return
         characters = [character_id]
-        if not self.session.is_demo and activity.scope == Scope.SHARED:
+        if activity.scope == Scope.SHARED and (not self.session.is_demo or activity.parent == "daily_dungeon"):
             characters = [character.id for character in self.session.characters]
         self.sync_fields(characters, changes)
         self.sync_temporal_changes()
         self.refresh_timing()
         if not self.session.is_demo:
             self.progress_saved.emit()
-            for group, chain in MILESTONE_CHAINS.items():
-                if field_id == chain[-1] and value:
-                    self.expanded[group] = False
-                    self.apply_expansion()
 
     def sync_fields(self, character_ids, field_ids, *, preserve_draft=False):
         for character_id in character_ids:
@@ -380,6 +383,9 @@ class Dashboard(QWidget):
                     cell.set_done(value)
                 else:
                     cell.set_value(value, preserve_draft=preserve_draft)
+                if field_id == "daily_dungeon_completed":
+                    for key in ("daily_dungeon_tickets", "daily_dungeon_bonus"):
+                        self.cells[(character_id, key)].set_completed(value)
                 if activity.parent:
                     self.summaries[(character_id, activity.parent)].setText(self.summary(activity.parent, character_id))
 

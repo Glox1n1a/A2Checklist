@@ -2,7 +2,7 @@
 
 Projeto do Checklist do Aion 2.
 
-**Versão atual: 1.0.0.** Aplicativo desktop local e offline para Windows x64.
+**Versão atual: 1.1.0.** Aplicativo desktop local e offline para Windows x64.
 O instalador único é
 **A2Checklist-Setup.exe**, gerado com PyInstaller e Inno Setup.
 
@@ -40,8 +40,12 @@ opcional; nomes e classes podem se repetir, sem limite de nove personagens.
 - Recuperação diária de tickets, com teto de 14 e sem crédito semanal adicional.
 - Resets semanais e de Abyss Siege, inclusive durante períodos em que o aplicativo esteve fechado.
 - Os dois checkboxes **Per Server** têm um único estado por atividade. Marcar ou desmarcar qualquer coluna atualiza todas, incluindo personagens adicionados depois. Não existe divisão por servidor.
-- Todos os demais valores são individuais. Excluir um personagem remove somente seu progresso individual e preserva os dois estados compartilhados.
-- **Weekly Transcendence:** marcar 6x marca 3x; marcar 9x marca 3x e 6x. Desmarcar um marco inferior desmarca os superiores. Desmarcar 9x mantém 3x e 6x. Concluir 9x recolhe o grupo; é possível reabri-lo para editar. O recolhimento não muda o progresso dos outros personagens.
+- **Daily Dungeon / Masmorra Diária** também tem três estados compartilhados: tickets restantes (0–14, inicial 14), adicionais (0–30, inicial 0) e conclusão. Editar em qualquer coluna atualiza todas. Marcar apresenta **Concluído / Completed** nos dois saldos, preservando os números; desmarcar volta a apresentá-los. Não existe consumo ou recuperação diária automática. Novos personagens recebem os estados atuais, e excluir personagens mantém esses estados globais.
+- Todos os demais valores são individuais. Excluir um personagem remove somente seu progresso individual e preserva os cinco estados compartilhados.
+- **Stacked Odyle Energy / Energia Odyle Adicionais:** campo manual de 0 a 2000, dentro de Account Odyle Energy, persistente e sem reset ou recuperação. Não interfere na energia principal de 0 a 840.
+- **Ascension Trial / Rito de Ascensão:** contador individual de 0 a 3 com checkbox. Marcar define 3/3; desmarcar define 0/3. Editar para 3 marca; 0, 1 e 2 desmarcam preservando o valor digitado.
+- **Sanctuary: Ludra / Santuário: Ludra:** checkbox individual com reset semanal, em grupo recolhível após Weekly Transcendence. Daily Dungeon aparece em seguida, sem reorganizar as atividades existentes.
+- **Weekly Transcendence:** marcar 6x marca 3x; marcar 9x marca 3x e 6x. Desmarcar um marco inferior desmarca os superiores. Desmarcar 9x mantém 3x e 6x. Marcar 9x mantém o grupo aberto; expansão e recolhimento continuam manuais.
 - Marcar Reshanta ou Abyss Siege oculta o respectivo campo; desmarcar restaura a exibição do valor anterior. O checkbox não altera o valor armazenado.
 - Entradas inválidas mostram uma mensagem no idioma escolhido e preservam o último valor válido. A validação também existe nas regras de negócio, antes de gravar no banco.
 - Salvamento após uma breve pausa na digitação de um valor válido, ao confirmar/sair do campo e ao fechar a janela. Checkboxes e operações de personagens são gravados imediatamente.
@@ -58,6 +62,14 @@ A migração transacional para o esquema 4 reconstrói a restrição CHECK de `c
 
 Os testes `test_translations_migration.py` cobrem os mapeamentos exatos, os fluxos de idioma e a migração com rollback. A distribuição final mantém as traduções aprovadas e o perfil existente.
 
+A versão 1.1.0 usa o esquema SQLite 5. A migração converte o checkbox antigo do
+Rito em 3/3 marcado ou 0/3 desmarcado, preservando seu marco temporal. A conversão
+não se repete em aberturas posteriores nem sobre pares de contador/conclusão já
+presentes. Os novos campos são inicializados sem substituir o restante do
+progresso; os saldos de Daily Dungeon usam uma única linha persistida por campo,
+com restrições de faixa próprias. Migração e reconstrução da tabela compartilhada
+são transacionais. A versão do esquema é independente da versão do aplicativo.
+
 ## Horários e regras automáticas
 
 Esta tabela usa a referência **America/Sao_Paulo (Brasília)**. O painel converte automaticamente os horários, datas e dias da semana para o fuso local do PC e identifica esse fuso. Passe o mouse nas atividades para ver os próximos eventos e os oito créditos da grade de energia.
@@ -67,9 +79,14 @@ Esta tabela usa a referência **America/Sao_Paulo (Brasília)**. O painel conver
 | Account Odyle Energy | 01:00, 04:00, 07:00, 10:00, 13:00, 16:00, 19:00 e 22:00 | +15 por evento, até 840, individual por personagem |
 | Nightmare Dungeon Tickets | Todos os dias às 04:00 | +2, até 14; quarta-feira tem somente esse crédito diário |
 | Atividades semanais | Quarta-feira às 04:00 | Limpa os checkboxes semanais e os três marcos; Reshanta volta a 03:00:00 e fica desmarcado |
+| Sanctuary: Ludra e Ascension Trial | Quarta-feira às 04:00 | Ludra fica desmarcado; Rito volta a 0/3 e desmarcado |
+| Daily Dungeon | Quarta-feira às 04:00 | Substitui tickets por 14 e desmarca a conclusão; preserva adicionais |
 | Abyss Siege | Quinta-feira e sábado às 22:00 | Contador volta a 0 e o checkbox é desmarcado |
 
 A energia **não tem reset semanal**. Quando chega a 840, a recuperação pausa e não acumula créditos excedentes. Ela só retoma depois que você informa manualmente um valor menor que 840, a partir do próximo horário fixo. Informar 840 mantém a pausa.
+
+Energia Odyle Adicionais e Masmorra Diária Adicionais mudam exclusivamente por
+edição manual. Não recebem recuperação nem reset diário ou semanal.
 
 Uma correção manual de energia ou tickets representa o saldo naquele momento. Eventos anteriores à correção não são aplicados sobre o novo valor. Ao abrir, os eventos vencidos são processados antes da apresentação dos dados. Cada regra mantém seus próprios marcos em UTC para evitar duplicações.
 
@@ -142,7 +159,7 @@ o ícone e o nome finais. Nenhum atalho depende de CMD/BAT.
 .\.venv\Scripts\python.exe -X utf8 -W error::ResourceWarning -m unittest discover -s tests -v
 ```
 
-A suíte contém 92 testes de interface, persistência, validação, traduções,
+A suíte contém 107 testes de interface, persistência, validação, traduções,
 migrações, regras temporais e distribuição, incluindo a identidade estável do
 perfil, o nome final e o ICO. Os testes usam dados isolados. Os testes temporais
 simulam o relógio e a retomada; não suspendem o PC nem mudam seu fuso ou relógio.
@@ -171,7 +188,7 @@ O metadado do pacote é lido dessa variável pelo setuptools. O aplicativo usa a
 mesma versão nos metadados Qt e no título de **Sobre esta versão**; os scripts
 também a usam nos metadados do executável e na configuração do instalador.
 Gere o instalador por `tools/build_installer.py`, que fornece `AppVersion` ao
-Inno Setup. A versão do produto é independente do esquema SQLite, atualmente 4.
+Inno Setup. A versão do produto é independente do esquema SQLite, atualmente 5.
 
 Cada alteração concluída deve incluir testes e verificações pertinentes, revisão
 do diff, atualização do [CHANGELOG.md](CHANGELOG.md) e das instruções afetadas,

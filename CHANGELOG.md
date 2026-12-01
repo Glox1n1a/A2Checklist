@@ -6,7 +6,35 @@ aplicativo não acompanha automaticamente pushes nem a versão do esquema SQLite
 
 ## Não lançado
 
-Sem alterações registradas após a versão 1.0.0.
+Sem alterações registradas após a versão 1.1.0.
+
+## 1.1.0 — 2026-12-01
+
+### Adicionado
+
+- Sanctuary: Ludra / Santuário: Ludra como grupo recolhível ao final da lista,
+  com checkbox individual e reset semanal às quartas-feiras, 04:00 de Brasília.
+- Stacked Odyle Energy / Energia Odyle Adicionais no grupo Account Odyle Energy:
+  saldo individual manual de 0 a 2000, persistente, sem recuperação ou reset.
+- Daily Dungeon / Masmorra Diária após Ludra, com estados compartilhados:
+  tickets de 0 a 14 (inicial 14), adicionais manuais de 0 a 30 e conclusão.
+  A conclusão apresenta Concluído/Completed nos dois saldos sem alterá-los.
+  O reset semanal restaura 14 tickets e desmarca a conclusão, mantendo adicionais.
+- Testes de limites, compartilhamento sem gravações duplicadas, ciclo semanal,
+  migração, rollback, persistência, traduções e alinhamento da matriz.
+
+### Alterado
+
+- Ascension Trial / Rito de Ascensão passa a acompanhar 0 a 3 por personagem:
+  marcar define 3/3, desmarcar define 0/3, e edições parciais desmarcam sem zerar.
+- Migração transacional para o esquema SQLite 5 converte o checkbox antigo
+  do Rito uma única vez, amplia as restrições dos saldos compartilhados e
+  inicializa os novos campos preservando personagens, progresso e metadados.
+- Weekly Transcendence permanece aberto ao marcar 9x; dependências entre os
+  marcos, reset e expansão/recolhimento manuais são preservados.
+- Versão do aplicativo incrementada para 1.1.0 por adicionar funcionalidades
+  compatíveis, com migração dos perfis existentes. Não foi criado instalador
+  nem publicada GitHub Release nesta atualização.
 
 ## 1.0.0 — 2026-12-01
 

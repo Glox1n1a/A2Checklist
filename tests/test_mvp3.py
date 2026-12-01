@@ -224,7 +224,7 @@ class TicketTests(TemporalCase):
 
 class ResetTests(TemporalCase):
     def fill(self, cid):
-        for field in ("breeze_server", "crafted_server", "breeze_char", "crafted_char", "ascencion", "transcendence_9"):
+        for field in ("breeze_server", "crafted_server", "breeze_char", "crafted_char", "ascencion.done", "transcendence_9"):
             self.session.set_value(cid, field, True)
         for field, value in (("reshanta", 3723), ("reshanta.done", True), ("siege", 2), ("siege.done", True)):
             self.session.set_value(cid, field, value)
@@ -233,7 +233,7 @@ class ResetTests(TemporalCase):
         self.clock.set("2026-12-01T20:00:00")
         cid, other = self.character(200, 5), self.character()
         self.fill(cid)
-        self.session.set_value(other, "ascencion", True)
+        self.session.set_value(other, "ascencion.done", True)
         self.advance("2026-12-02T03:59:59")
         self.assertTrue(self.value(cid, "ascencion"))
         self.advance("2026-12-02T04:00:00")
@@ -278,7 +278,7 @@ class ResetTests(TemporalCase):
         self.assertEqual(self.value(cid, "siege"), 0)
         self.assertEqual(self.session.reset_marks["weekly"], stamp(brasilia("2026-12-16T04:00:00")))
         self.assertEqual(self.session.reset_marks["siege"], stamp(brasilia("2026-12-19T22:00:00")))
-        self.session.set_value(cid, "ascencion", True)
+        self.session.set_value(cid, "ascencion.done", True)
         self.session.set_value(cid, "siege", 1)
         self.reopen()
         self.assertTrue(self.value(cid, "ascencion"))
@@ -287,9 +287,9 @@ class ResetTests(TemporalCase):
     def test_manual_edit_exactly_at_reset_belongs_to_new_cycle(self):
         self.clock.set("2026-12-02T03:59:59")
         cid = self.character()
-        self.session.set_value(cid, "ascencion", True)
+        self.session.set_value(cid, "ascencion.done", True)
         self.clock.set("2026-12-02T04:00:00")
-        self.session.set_value(cid, "ascencion", True)
+        self.session.set_value(cid, "ascencion.done", True)
         self.session.set_value(cid, "transcendence_9", True)
         self.reopen()
         self.assertTrue(self.value(cid, "ascencion"))
@@ -304,7 +304,7 @@ class ResetTests(TemporalCase):
     def test_failed_temporal_transaction_can_retry_without_partial_or_duplicate_events(self):
         self.clock.set("2026-12-02T03:59:59")
         cid = self.character(100, 4)
-        self.session.set_value(cid, "ascencion", True)
+        self.session.set_value(cid, "ascencion.done", True)
         previous = dict(self.session.reset_marks)
         self.store.connection.execute("""CREATE TRIGGER fail_cursor BEFORE UPDATE ON balance_state
             WHEN NEW.field_id='energy' BEGIN SELECT RAISE(ABORT, 'simulated cursor failure'); END""")
@@ -447,7 +447,7 @@ class TemporalUiTests(TemporalCase):
         self.assertIn("03:00:00", board.cells[(self.cid, "energy")].note.text())
 
     def test_resume_notification_catches_entire_sleep_interval_and_updates_widgets(self):
-        self.session.set_value(self.cid, "ascencion", True)
+        self.session.set_value(self.cid, "ascencion.done", True)
         self.clock.set("2026-12-02T10:00:00")
         self.window.system_events.request_refresh()
         self.app.processEvents()

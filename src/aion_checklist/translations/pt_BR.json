@@ -1,5 +1,11 @@
 {
   "app_title": "A2Checklist",
+  "activity_ludra": "Santuário: Ludra",
+  "activity_daily_dungeon": "Masmorra Diária",
+  "stacked_energy": "Energia Odyle Adicionais",
+  "daily_dungeon_tickets": "Tickets de Masmorra Diária da Conta",
+  "daily_dungeon_bonus": "Masmorra Diária Adicionais",
+  "manual_only": "Manual · sem recuperação ou reset",
   "app_title_demo": "A2Checklist — Demonstração",
   "saved_badge": "SALVAMENTO AUTOMÁTICO",
   "saved_description": "Recuperações e resets automáticos · Dados salvos neste PC.",

@@ -1,5 +1,11 @@
 {
   "app_title": "A2Checklist",
+  "activity_ludra": "Sanctuary: Ludra",
+  "activity_daily_dungeon": "Daily Dungeon",
+  "stacked_energy": "Stacked Odyle Energy",
+  "daily_dungeon_tickets": "Account Daily Dungeon Tickets",
+  "daily_dungeon_bonus": "Bonus Daily Dungeon",
+  "manual_only": "Manual · no recovery or reset",
   "app_title_demo": "A2Checklist — Demo",
   "saved_badge": "AUTOMATIC SAVING",
   "saved_description": "Automatic recovery and resets · Data saved on this PC.",

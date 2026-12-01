@@ -149,6 +149,9 @@ class ChecklistSession:
         now = self.now()
         self.process_due(now)
         changes = {field_id: value}
+        if activity.id == "ascencion":
+            changes = ({"ascencion": 3 if value else 0, "ascencion.done": value}
+                       if field_id.endswith(".done") else {"ascencion": value, "ascencion.done": value == 3})
         for chain in MILESTONE_CHAINS.values():
             if field_id in chain:
                 index = chain.index(field_id)

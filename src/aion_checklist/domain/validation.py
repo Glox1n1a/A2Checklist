@@ -54,7 +54,7 @@ def default_values(scope=Scope.CHARACTER):
         elif activity.initial_required:
             values[activity.id] = None
         else:
-            values[activity.id] = activity.maximum if activity.kind == FieldKind.DURATION_CHECK else 0
+            values[activity.id] = activity.maximum if activity.kind == FieldKind.DURATION_CHECK else activity.initial_value
         if activity.kind in (FieldKind.DURATION_CHECK, FieldKind.INTEGER_CHECK):
             values[activity.id + ".done"] = False
     return values

@@ -54,8 +54,8 @@ class Mvp1Tests(unittest.TestCase):
             session.add("Ranger")
         self.assertGreater(len(session.characters), 9)
 
-    def test_definitions_have_exactly_two_shared_fields(self):
-        self.assertEqual({a.id for a in ACTIVITIES if a.scope == Scope.SHARED}, {"breeze_server", "crafted_server"})
+    def test_definitions_have_five_shared_fields(self):
+        self.assertEqual({a.id for a in ACTIVITIES if a.scope == Scope.SHARED}, {"breeze_server", "crafted_server", "daily_dungeon_tickets", "daily_dungeon_bonus", "daily_dungeon_completed"})
         self.assertEqual(len({a.id for a in ACTIVITIES}), len(ACTIVITIES))
         self.assertEqual(len(CLASSES), 9)
 
@@ -75,7 +75,7 @@ class Mvp1Tests(unittest.TestCase):
             store.close()
             store = SettingsStore(path)
             self.assertEqual(store.get("language"), "en")
-            self.assertEqual(store.connection.execute("PRAGMA user_version").fetchone()[0], 4)
+            self.assertEqual(store.connection.execute("PRAGMA user_version").fetchone()[0], 5)
             self.assertEqual(store.connection.execute("SELECT count(*) FROM settings").fetchone()[0], 1)
             tables = {row[0] for row in store.connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
             self.assertIn("settings", tables)

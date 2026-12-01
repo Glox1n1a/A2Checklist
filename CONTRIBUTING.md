@@ -38,7 +38,7 @@ do projeto.
 
 ## Versões e compatibilidade
 
-A versão atual é **1.0.0**, definida em
+A versão atual é **1.1.0**, definida em
 `src/aion_checklist/__init__.py`. Não aumente a versão automaticamente a cada
 push. Registre alterações em **Não lançado** até o mantenedor definir a próxima
 versão. Não invente versões anteriores nem reescreva entradas históricas.

@@ -5,7 +5,7 @@
 - Preserve a aparência aprovada, os fluxos, os dados e as regras do aplicativo,
   salvo quando a alteração solicitada tratar explicitamente desses pontos.
 - A fonte única da versão é `src/aion_checklist/__init__.py`. A versão atual é
-  1.0.0. Não aumente a versão automaticamente nem a confunda com o esquema SQLite.
+  1.1.0. Não aumente a versão automaticamente nem a confunda com o esquema SQLite.
 - Leia o README e o CONTRIBUTING antes de alterar fluxos de desenvolvimento ou
   distribuição. Não escolha uma licença sem decisão do usuário.
 - Não publique bancos SQLite, WAL/SHM, backups, perfis reais/demonstrativos/

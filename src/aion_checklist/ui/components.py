@@ -170,17 +170,30 @@ class CounterField(QWidget):
         layout = QVBoxLayout(self)
         layout.setSpacing(4)
         layout.setContentsMargins(22, 6, 22, 6)
-        controls = QHBoxLayout()
+        if activity.parent == "daily_dungeon":
+            self.controls = QWidget()
+            controls = QHBoxLayout(self.controls)
+            controls.setContentsMargins(0, 0, 0, 0)
+        else:
+            controls = QHBoxLayout()
         controls.setSpacing(7)
         controls.addStretch()
         controls.addWidget(self.editor)
         controls.addWidget(label(f"/ {activity.maximum}", "muted"))
         controls.addStretch()
-        layout.addLayout(controls)
+        if activity.parent == "daily_dungeon":
+            layout.addWidget(self.controls)
+        else:
+            layout.addLayout(controls)
         self.note = label("", "fieldNote")
         self.note.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.note.setWordWrap(True)
         layout.addWidget(self.note)
+        if activity.parent == "daily_dungeon":
+            self.completed = label(tr("done"), "muted")
+            self.completed.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            self.completed.hide()
+            layout.addWidget(self.completed)
         if activity.id == "energy":
             self.progress = QProgressBar()
             self.progress.setRange(0, activity.maximum)
@@ -203,6 +216,11 @@ class CounterField(QWidget):
         self.editor.set_value(value, preserve_draft=preserve_draft)
         self.update_note(value)
 
+    def set_completed(self, done):
+        self.controls.setVisible(not done)
+        self.note.setVisible(not done)
+        self.completed.setVisible(done)
+
 
 class CompletionField(QWidget):
     value_changed = Signal(object)
@@ -211,7 +229,10 @@ class CompletionField(QWidget):
 
     def __init__(self, activity, value, done, tr, parent=None):
         super().__init__(parent)
+        self.is_ascension = activity.id == "ascencion"
         self.editor = DurationEditor(value, tr) if activity.kind == "duration_check" else IntegerEditor(activity, value, tr)
+        if self.is_ascension:
+            self.editor.setFixedWidth(105)
         self.editor.value_changed.connect(self.value_changed)
         self.editor.invalid_input.connect(self.invalid_input)
         self.checkbox = QCheckBox()
@@ -224,6 +245,8 @@ class CompletionField(QWidget):
         layout.setSpacing(12)
         layout.addStretch()
         layout.addWidget(self.editor)
+        if self.is_ascension:
+            layout.addWidget(label(f"/ {activity.maximum}", "muted"))
         layout.addWidget(self.completed)
         layout.addWidget(self.checkbox)
         layout.addStretch()
@@ -232,8 +255,8 @@ class CompletionField(QWidget):
         self.checkbox.toggled.connect(self._toggled)
 
     def set_completed(self, done):
-        self.editor.setVisible(not done)
-        self.completed.setVisible(done)
+        self.editor.setVisible(self.is_ascension or not done)
+        self.completed.setVisible(done and not self.is_ascension)
 
     def set_value(self, value, *, preserve_draft=False):
         self.editor.set_value(value, preserve_draft=preserve_draft)
@@ -244,7 +267,8 @@ class CompletionField(QWidget):
         self.set_completed(done)
 
     def _toggled(self, done):
-        # Commit an edit before hiding it; the checkbox never replaces the value.
+        # Commit the draft first. Ordinary completion preserves the value;
+        # Ascension's counter/checkbox relationship is applied by the session.
         self.editor.commit()
         self.set_completed(done)
         self.done_changed.emit(done)

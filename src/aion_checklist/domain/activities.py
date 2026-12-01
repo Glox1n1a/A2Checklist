@@ -31,12 +31,15 @@ class Activity:
     rule: str = ""
     hint_key: str = ""
     initial_required: bool = False
+    initial_value: int = 0
 
 
 ACTIVITIES = (
     Activity("account", "", FieldKind.GROUP, label_key="activity_account", hint_key="individual"),
     Activity("energy", "", FieldKind.INTEGER, label_key="current_energy", parent="account",
              maximum=840, rule="energy_grid", hint_key="energy_range", initial_required=True),
+    Activity("stacked_energy", "", FieldKind.INTEGER, label_key="stacked_energy", parent="account",
+             maximum=2000, hint_key="manual_only"),
     Activity("breeze", "", FieldKind.GROUP, label_key="activity_breeze", hint_key="weekly"),
     Activity("breeze_server", "", FieldKind.CHECK, label_key="per_server", scope=Scope.SHARED,
              parent="breeze", rule="weekly", hint_key="shared"),
@@ -47,7 +50,7 @@ ACTIVITIES = (
     Activity("crafted_char", "", FieldKind.CHECK, label_key="per_char", parent="crafted", rule="weekly", hint_key="individual"),
     Activity("nightmare", "", FieldKind.INTEGER, label_key="activity_nightmare", maximum=14,
              rule="daily_tickets", hint_key="tickets_range", initial_required=True),
-    Activity("ascencion", "", FieldKind.CHECK, label_key="activity_ascension", rule="weekly", hint_key="weekly"),
+    Activity("ascencion", "", FieldKind.INTEGER_CHECK, label_key="activity_ascension", maximum=3, rule="weekly", hint_key="weekly"),
     Activity("abyss", "", FieldKind.GROUP, label_key="activity_abyss", hint_key="two_activities"),
     Activity("reshanta", "", FieldKind.DURATION_CHECK, label_key="activity_reshanta",
              parent="abyss", maximum=10800, rule="weekly", hint_key="manual_duration"),
@@ -57,6 +60,14 @@ ACTIVITIES = (
     Activity("transcendence_3", "", FieldKind.CHECK, label_key="milestone_3x", parent="transcendence", rule="weekly", hint_key="milestone_1"),
     Activity("transcendence_6", "", FieldKind.CHECK, label_key="milestone_6x", parent="transcendence", rule="weekly", hint_key="milestone_2"),
     Activity("transcendence_9", "", FieldKind.CHECK, label_key="milestone_9x", parent="transcendence", rule="weekly", hint_key="milestone_3"),
+    Activity("ludra", "", FieldKind.CHECK, label_key="activity_ludra", rule="weekly", hint_key="weekly"),
+    Activity("daily_dungeon", "", FieldKind.GROUP, label_key="activity_daily_dungeon", rule="weekly", hint_key="weekly"),
+    Activity("daily_dungeon_tickets", "", FieldKind.INTEGER, label_key="daily_dungeon_tickets",
+             scope=Scope.SHARED, parent="daily_dungeon", maximum=14, initial_value=14, rule="weekly", hint_key="shared"),
+    Activity("daily_dungeon_bonus", "", FieldKind.INTEGER, label_key="daily_dungeon_bonus",
+             scope=Scope.SHARED, parent="daily_dungeon", maximum=30, hint_key="manual_only"),
+    Activity("daily_dungeon_completed", "", FieldKind.CHECK, label_key="done",
+             scope=Scope.SHARED, parent="daily_dungeon", rule="weekly", hint_key="shared"),
 )
 BY_ID = {activity.id: activity for activity in ACTIVITIES}
 GROUPS = tuple(activity.id for activity in ACTIVITIES if activity.kind == FieldKind.GROUP)
